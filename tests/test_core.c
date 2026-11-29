@@ -5,6 +5,8 @@
 
 #include "../core/pump.h"
 #include "../core/timing.h"
+#include "../core/occlusion.h"
+#include "../core/plant.h"
 
 static int failures = 0, checks = 0;
 #define CHECK(cond, ...) do { checks++; if (!(cond)) { failures++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
@@ -139,7 +141,49 @@ static void test_histogram(void) {
     CHECK(pk_bucket_of(pk_bucket_upper(10)) == 10, "bucket round trip");
 }
 
+/* run pump + plant + detector; returns seconds from occlusion to alarm (-1 = none). occl_at_s < 0: never occlude */
+static int detector_run(uint32_t rate, int occl_at_s, int minutes, uint64_t seed, int *false_alarm) {
+    pk_pump p; pk_init(&p); pk_plant pl; pk_plant_init(&pl, seed); pk_occ o; pk_occ_init(&o);
+    uint64_t now = 0, last = 0;
+    pk_start(&p, rate, 0, now, NULL); pk_sensor(&p, now);
+    *false_alarm = 0;
+    for (int ms = 1; ms <= minutes * 60000; ms++) {
+        now += PK_TICK_US;
+        pk_event ev; pk_tick(&p, now, &ev);
+        if (ms % 10) continue;
+        int t = ms / 1000;
+        if (occl_at_s >= 0 && t == occl_at_s) pk_plant_set_occluded(&pl, 1);
+        int32_t pr = pk_plant_step(&pl, 10000, p.delivered_nl - last, rate);
+        last = p.delivered_nl;
+        pk_sensor(&p, now);
+        pk_occ_feed(&o, pr, rate);
+        if (o.alarm || o.hard_alarm) {
+            if (pl.occluded) return t - occl_at_s;
+            *false_alarm = 1;
+            return -1;
+        }
+    }
+    return -1;
+}
+
+static void test_occlusion_detector(void) {
+    int fa, hits = 0, slow = 0, false_alarms = 0;
+    /* blocked lines at a low rate (5 mL/h): caught within 2 minutes, where a 300 mmHg threshold needs ~7 */
+    for (uint64_t seed = 100; seed < 110; seed++) {
+        int t = detector_run(5000, 180, 15, seed, &fa);
+        false_alarms += fa;
+        if (t >= 0) { hits++; if (t > 120) slow++; }
+    }
+    CHECK(hits == 10 && slow == 0, "5 mL/h occlusions: %d/10 caught, %d slower than 2 min", hits, slow);
+    /* 20 minutes of normal infusion with coughs and drift, at several rates: no alarm */
+    uint32_t rates[] = {1000, 5000, 50000, 250000};
+    for (int i = 0; i < 4; i++)
+        for (uint64_t seed = 200; seed < 205; seed++) { detector_run(rates[i], -1, 20, seed, &fa); false_alarms += fa; }
+    CHECK(false_alarms == 0, "false alarms during normal infusion: %d", false_alarms);
+}
+
 int main(void) {
+    test_occlusion_detector();
     test_rate_accuracy();
     test_limits();
     test_bolus_and_lockout();
