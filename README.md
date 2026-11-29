@@ -10,6 +10,10 @@
 
 > Category: **Robotics & Medical** · QNX Global Hackathon 2026 · Simulation only. This is not a medical device.
 
+**▶️ Demo video (2:23): https://youtu.be/QIpSZ84Xz1k**
+
+![Pulsekeeper](docs/gallery/1-cover.png)
+
 ## Results measured on QNX 8.0
 
 | What | Result |
@@ -28,6 +32,13 @@ The demo target is QNX 8.0 on **QEMU x86_64, fully emulated** on an Apple Silico
 We tried native-speed aarch64 under Apple's hypervisor (HVF). It fails because Apple CPUs report no GIC system-register interface, which `startup-qemu-virt` requires for GICv3. On a Raspberry Pi 5 or x86 hardware the same binaries apply.
 
 For contrast, the same control code timed by `nanosleep()` on macOS (`tools/hostsim.c`, native, not emulated) had a worst tick of **18 ms** and 287 missed ticks in 98 s.
+
+## Gallery
+
+| | |
+|---|---|
+| ![Live dashboard](docs/gallery/2-live-dashboard.png) | ![Running on QNX](docs/gallery/3-running-on-qnx.png) |
+| ![Fault isolation and occlusion](docs/gallery/4-fault-and-occlusion.png) | ![SCHED_SPORADIC](docs/gallery/5-scheduling.png) |
 
 ## How it works
 
