@@ -96,10 +96,9 @@ static void logf_locked(const char *fmt, ...) {
 static pk_pump pump;
 static pk_occ occ;
 
-static void apply_command(const char *c) {
+static void apply_command(const char *c, uint64_t t) { /* t = this tick's timestamp, so all times agree */
     const char *why = NULL;
     double a = 0, b = 0;
-    uint64_t t = now_us();
     if (sscanf(c, "start %lf %lf", &a, &b) >= 1) {
         if (pk_start(&pump, (uint32_t)(a * 1000 + 0.5), (uint32_t)(b * 1000 + 0.5), t, &why)) {
             pk_occ_reset(&occ);
@@ -176,7 +175,7 @@ static void *control_thread(void *arg) {
                 uint64_t t = (c - t0_cycles) * 1000000ull / cps;
                 pk_event e;
                 pthread_mutex_lock(&S.lock);
-                while (S.cmd_tail != S.cmd_head) apply_command(S.cmd[S.cmd_tail++ % 8]);
+                while (S.cmd_tail != S.cmd_head) apply_command(S.cmd[S.cmd_tail++ % 8], t);
                 uint32_t steps = pk_tick(&pump, t, &e);
                 (void)steps; /* the simulated motor: steps are counted in pump.steps; a real build drives a GPIO here */
                 if (e != PK_EV_NONE) logf_locked("%s (state %s)", pk_event_name(e), pk_state_name(pump.state));

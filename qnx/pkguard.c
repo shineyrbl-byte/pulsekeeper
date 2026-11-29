@@ -21,11 +21,11 @@
 extern char **environ;
 
 static void note(const char *fmt, int a, double b) {
-    char buf[96];
-    int n = snprintf(buf, sizeof buf, fmt, a, b);
+    char buf[112] = "note ";
+    int n = 5 + snprintf(buf + 5, sizeof buf - 5, fmt, a, b); /* pumpd logs "note ..." lines as supervisor events */
     int fd = open("/dev/pump", O_WRONLY);
     if (fd != -1) { (void)!write(fd, buf, (size_t)n); close(fd); }
-    fprintf(stderr, "[pkguard] %s\n", buf);
+    fprintf(stderr, "[pkguard] %s\n", buf + 5);
 }
 
 int main(int argc, char **argv) {

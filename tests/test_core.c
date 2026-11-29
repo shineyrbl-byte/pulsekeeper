@@ -182,7 +182,20 @@ static void test_occlusion_detector(void) {
     CHECK(false_alarms == 0, "false alarms during normal infusion: %d", false_alarms);
 }
 
+static void test_no_false_hold_on_clock_skew(void) {
+    /* found on QNX: a command applied mid-tick stamped the sensor time a few µs after the tick's own time,
+       and the unsigned age wrapped around, faking a dead sensor for one tick */
+    pk_pump p; pk_init(&p);
+    uint64_t now = 1000000;
+    pk_start(&p, 5000, 0, now + 30, NULL);   /* start stamped 30 µs "after" the tick */
+    pk_sensor(&p, now + 40);
+    pk_event ev = PK_EV_NONE;
+    pk_tick(&p, now, &ev);
+    CHECK(p.state == PK_RUNNING && ev == PK_EV_NONE, "no hold from skewed timestamps (%s, %s)", pk_state_name(p.state), pk_event_name(ev));
+}
+
 int main(void) {
+    test_no_false_hold_on_clock_skew();
     test_occlusion_detector();
     test_rate_accuracy();
     test_limits();

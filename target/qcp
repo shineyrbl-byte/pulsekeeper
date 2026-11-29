@@ -1,0 +1,6 @@
+#!/bin/sh
+# Copy files to the QNX target: qcp <files...> <remote-dir>
+D="$(cd "$(dirname "$0")" && pwd)"
+n=$#; dest=$(eval echo \${$n})
+files=""; i=1; for f in "$@"; do [ $i -lt $n ] && files="$files $f"; i=$((i+1)); done
+exec scp -q -i "$D/id_ed25519" -P "${QNX_PORT:-10022}" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR $files root@127.0.0.1:"$dest"

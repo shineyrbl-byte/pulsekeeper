@@ -97,10 +97,13 @@ uint32_t pk_tick(pk_pump *p, uint64_t now_us, pk_event *ev) {
     p->now_us = now_us;
     if (dt > 100000) dt = 100000; /* a stall must never turn into a burst of steps */
 
-    bool sensor_ok = p->sensor_seen && now_us - p->last_sensor_us <= PK_SENSOR_TIMEOUT_US;
+    /* timestamps come from different call sites (a command applied mid-tick, a sensor message): a reading
+       stamped slightly "after" this tick must count as fresh, not as an unsigned wrap-around to forever ago */
+    uint64_t age = now_us > p->last_sensor_us ? now_us - p->last_sensor_us : 0;
+    bool sensor_ok = p->sensor_seen && age <= PK_SENSOR_TIMEOUT_US;
 
     if (p->state == PK_RUNNING || p->state == PK_KVO) {
-        if (!sensor_ok && (p->sensor_seen || now_us - p->last_sensor_us > PK_SENSOR_TIMEOUT_US)) {
+        if (!sensor_ok && (p->sensor_seen || age > PK_SENSOR_TIMEOUT_US)) {
             p->before_hold = p->state;
             p->state = PK_HOLD;
             p->holds++;
