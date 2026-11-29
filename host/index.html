@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulsekeeper monitor</title>
+<style>
+  :root {
+    --bg: #070b10; --panel: #0e151d; --line: #1d2a36; --ink: #e6eef6; --muted: #8296a8;
+    --ok: #33d17a; --warn: #f6c343; --bad: #ff5c5c; --info: #4fc3f7; --violet: #b18cff;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 1.15rem; letter-spacing: .02em; }
+  .badge { padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; border: 1px solid var(--line); color: var(--muted); }
+  .badge.qnx { color: #0b1a10; background: var(--ok); border-color: var(--ok); }
+  .badge.sim { color: #1b1300; background: var(--warn); border-color: var(--warn); }
+  .spacer { flex: 1; }
+  main { display: grid; grid-template-columns: 340px minmax(0, 1fr) 360px; gap: 14px; padding: 14px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .panel h2 { margin: 0 0 10px; font-size: .78rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 700; }
+  .state { font-size: 2.2rem; font-weight: 800; letter-spacing: .04em; padding: 10px 14px; border-radius: 12px; text-align: center; background: #0a1a12; color: var(--ok); }
+  .state.HOLD { background: #241c06; color: var(--warn); }
+  .state.OCCLUSION, .state.FAULT { background: #2a0d0d; color: var(--bad); animation: blink 1s steps(2) infinite; }
+  .state.IDLE { background: #121a22; color: var(--muted); }
+  .state.KVO { background: #0b1d26; color: var(--info); }
+  @keyframes blink { 50% { opacity: .55; } }
+  .big { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .metric .v { font-size: 1.7rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .metric .u { color: var(--muted); font-size: .8rem; margin-left: 3px; }
+  .metric .l { color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; }
+  canvas { width: 100%; display: block; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  button { font: inherit; font-weight: 700; border-radius: 10px; border: 1px solid var(--line); background: #15212c; color: var(--ink); padding: 9px 12px; cursor: pointer; }
+  button:hover { border-color: var(--info); }
+  button.go { background: #10301e; border-color: #1f5a37; }
+  button.stop { background: #2a1416; border-color: #5a2a2e; }
+  button.chaos { background: #2a1630; border-color: #563063; }
+  button:focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
+  label.inline { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .85rem; }
+  input[type=number] { width: 80px; font: inherit; background: #0a1118; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-variant-numeric: tabular-nums; }
+  .kv span:nth-child(odd) { color: var(--muted); }
+  .kv b.bad { color: var(--bad); } .kv b.ok { color: var(--ok); }
+  .log { font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 260px; overflow: auto; }
+  .log div { padding: 2px 0; border-bottom: 1px dashed #15202a; }
+  .log .t { color: var(--muted); margin-right: 8px; }
+  .log .alarm { color: var(--bad); } .log .chaos { color: var(--violet); } .log .good { color: var(--ok); }
+  .hint { color: var(--muted); font-size: .8rem; }
+  .err { color: var(--bad); font-weight: 700; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🫀 Pulsekeeper</h1>
+  <span class="badge" id="platform">connecting…</span>
+  <span class="hint" id="uptime"></span>
+  <span class="spacer"></span>
+  <span class="hint">Simulation only. Not a medical device.</span>
+</header>
+<main>
+  <section class="panel" aria-label="Pump status">
+    <h2>Pump</h2>
+    <div class="state IDLE" id="state" role="status" aria-live="polite">—</div>
+    <div class="big">
+      <div class="metric"><div class="l">Rate</div><span class="v" id="rate">0</span><span class="u">mL/h</span></div>
+      <div class="metric"><div class="l">Delivered</div><span class="v" id="delivered">0</span><span class="u">mL</span></div>
+      <div class="metric"><div class="l">Line pressure</div><span class="v" id="pressure">0</span><span class="u">mmHg</span></div>
+      <div class="metric"><div class="l">Occlusion risk</div><span class="v" id="prob">0</span><span class="u">%</span></div>
+    </div>
+    <h2 style="margin-top:16px">Controls</h2>
+    <div class="row">
+      <label class="inline">Rate <input type="number" id="rateIn" value="5" min="0.1" max="999" step="0.1"> mL/h</label>
+      <button class="go" data-cmd="start">Start</button>
+      <button class="stop" data-cmd="stop">Stop</button>
+    </div>
+    <div class="row">
+      <button data-cmd="bolus">Bolus 1 mL</button>
+      <button data-cmd="clear">Clear occlusion</button>
+    </div>
+    <h2 style="margin-top:12px">Simulate the patient</h2>
+    <div class="row">
+      <button data-cmd="sim occlude">Block the line</button>
+      <button data-cmd="sim clear">Unblock</button>
+    </div>
+    <h2 style="margin-top:12px">Break things</h2>
+    <div class="row">
+      <button class="chaos" data-cmd="chaos kill-sensor">kill -9 sensor driver</button>
+      <button class="chaos" data-cmd="chaos hog-fifo">Runaway process (FIFO)</button>
+      <button class="chaos" data-cmd="chaos hog-sporadic">Runaway (SCHED_SPORADIC)</button>
+    </div>
+    <p class="hint">Every command goes through <code>/dev/pump</code>, where pumpd checks it against the safety limits.</p>
+  </section>
+
+  <section style="display:grid;gap:14px;align-content:start">
+    <div class="panel">
+      <h2>Line pressure (mmHg) and occlusion risk · last 3 minutes</h2>
+      <canvas id="chart" height="260" aria-label="Pressure chart"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Control-loop timing jitter · 1 kHz deadline</h2>
+      <canvas id="hist" height="190" aria-label="Jitter histogram"></canvas>
+      <p class="hint">How far each 1 ms tick lands from its ideal time (log scale). The red line is the 50 µs budget.</p>
+    </div>
+  </section>
+
+  <section style="display:grid;gap:14px;align-content:start">
+    <div class="panel">
+      <h2>Real-time health</h2>
+      <div class="kv" id="kv"></div>
+    </div>
+    <div class="panel">
+      <h2>Events</h2>
+      <div class="log" id="log" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const hist = []; // [t_s, pressure, prob, state]
+let last = null;
+
+function post(cmd) { return fetch('/cmd', { method: 'POST', body: cmd }); }
+document.querySelectorAll('[data-cmd]').forEach((b) => b.addEventListener('click', () => {
+  let c = b.dataset.cmd;
+  if (c === 'start') c = `start ${Number($('rateIn').value) || 5}`;
+  if (c === 'bolus') c = 'bolus 1 120';
+  post(c);
+}));
+
+function fmt(x, d = 1) { return (x ?? 0).toFixed(d); }
+
+function render(s) {
+  if (s.error) { $('platform').textContent = s.error; $('platform').className = 'badge'; return; }
+  last = s;
+  const qnx = /QNX/.test(s.platform);
+  $('platform').textContent = s.platform;
+  $('platform').className = 'badge ' + (qnx ? 'qnx' : 'sim');
+  $('uptime').textContent = `up ${fmt(s.uptime_ms / 1000, 0)} s · ${s.ticks.toLocaleString()} ticks`;
+  $('state').textContent = s.state;
+  $('state').className = 'state ' + s.state;
+  $('rate').textContent = fmt(s.effective_ml_h, s.effective_ml_h < 10 ? 2 : 1);
+  $('delivered').textContent = fmt(s.delivered_ml, 3);
+  $('pressure').textContent = fmt(s.pressure_mmHg, 0);
+  $('prob').textContent = fmt(s.occlusion_prob * 100, 0);
+  const j = s.jitter_us, over = s.overruns;
+  $('kv').innerHTML = `
+    <span>Jitter p50</span><b>${fmt(j.p50, 2)} µs</b>
+    <span>Jitter p99</span><b class="${j.p99 > 50 ? 'bad' : 'ok'}">${fmt(j.p99, 2)} µs</b>
+    <span>Jitter p99.9</span><b class="${j.p999 > 50 ? 'bad' : 'ok'}">${fmt(j.p999, 2)} µs</b>
+    <span>Worst tick</span><b class="${j.max > 500 ? 'bad' : 'ok'}">${fmt(j.max, 1)} µs</b>
+    <span>Missed ticks (&gt;2 ms)</span><b class="${over ? 'bad' : 'ok'}">${over}</b>
+    <span>Loop work, worst</span><b>${fmt(s.exec_us.max, 1)} µs</b>
+    <span>Detector WCET</span><b>${fmt(s.detector_us.max, 1)} µs</b>
+    <span>Sensor messages</span><b>${s.sensor_msgs.toLocaleString()}</b>
+    <span>Safe holds</span><b>${s.holds}</b>
+    <span>Driver restarts</span><b>${s.sensor_restarts}</b>
+    <span>Occlusions</span><b>${s.occlusions}</b>`;
+  $('log').innerHTML = s.log.slice().reverse().map((l) => {
+    const cls = /OCCLUSION|lost|rejected/i.test(l.text) ? 'alarm' : /CHAOS|SIM/.test(l.text) ? 'chaos' : /back|restart|cleared|start/.test(l.text) ? 'good' : '';
+    return `<div class="${cls}"><span class="t">${fmt(l.t_ms / 1000, 3)}s</span>${l.text.replace(/</g, '&lt;')}</div>`;
+  }).join('');
+  const t = s.uptime_ms / 1000;
+  if (!hist.length || t - hist[hist.length - 1][0] >= 0.25) hist.push([t, s.pressure_mmHg, s.occlusion_prob, s.state]);
+  while (hist.length && t - hist[0][0] > 180) hist.shift();
+  drawChart(); drawHist(s);
+}
+
+function setup(c) {
+  // remember the CSS height once: writing c.height would otherwise change the attribute we read
+  const hCss = Number(c.dataset.h || (c.dataset.h = c.getAttribute('height')));
+  c.style.height = hCss + 'px';
+  const r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  c.width = Math.round(r.width * dpr); c.height = Math.round(hCss * dpr);
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return [g, r.width, hCss];
+}
+
+function drawChart() {
+  const [g, w, h] = setup($('chart'));
+  const pad = { l: 40, r: 40, t: 8, b: 22 };
+  const t1 = hist.length ? hist[hist.length - 1][0] : 0, t0 = t1 - 180;
+  const pmax = Math.max(60, ...hist.map((x) => x[1])) * 1.1;
+  const X = (t) => pad.l + ((t - t0) / 180) * (w - pad.l - pad.r);
+  const Y = (p) => pad.t + (1 - p / pmax) * (h - pad.t - pad.b);
+  const YP = (q) => pad.t + (1 - q) * (h - pad.t - pad.b);
+  g.strokeStyle = '#1d2a36'; g.fillStyle = '#8296a8'; g.font = '11px system-ui'; g.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) { const p = (pmax / 4) * i; g.beginPath(); g.moveTo(pad.l, Y(p)); g.lineTo(w - pad.r, Y(p)); g.stroke(); g.fillText(p.toFixed(0), 6, Y(p) + 4); }
+  g.fillText('100%', w - pad.r + 6, YP(1) + 8); g.fillText('0%', w - pad.r + 10, YP(0));
+  // shade non-running states
+  for (let i = 1; i < hist.length; i++) {
+    const st = hist[i][3];
+    if (st === 'RUNNING' || st === 'KVO') continue;
+    g.fillStyle = st === 'OCCLUSION' ? 'rgba(255,92,92,.16)' : st === 'HOLD' ? 'rgba(246,195,67,.18)' : 'rgba(130,150,168,.07)';
+    g.fillRect(X(hist[i - 1][0]), pad.t, X(hist[i][0]) - X(hist[i - 1][0]) + 1, h - pad.t - pad.b);
+  }
+  const line = (idx, color, Yf, width) => {
+    g.strokeStyle = color; g.lineWidth = width; g.beginPath();
+    hist.forEach((x, i) => (i ? g.lineTo(X(x[0]), Yf(x[idx])) : g.moveTo(X(x[0]), Yf(x[idx]))));
+    g.stroke();
+  };
+  line(2, '#b18cff', YP, 1.5);
+  line(1, '#4fc3f7', Y, 2);
+  g.fillStyle = '#8296a8'; g.fillText('−3 min', pad.l, h - 6); g.fillText('now', w - pad.r - 20, h - 6);
+  g.fillStyle = '#4fc3f7'; g.fillText('pressure', pad.l + 60, h - 6); g.fillStyle = '#b18cff'; g.fillText('occlusion risk (model)', pad.l + 130, h - 6);
+}
+
+function drawHist(s) {
+  const [g, w, h] = setup($('hist'));
+  const data = s.jitter_hist || [];
+  const pad = { l: 44, r: 10, t: 8, b: 26 };
+  if (!data.length) return;
+  const lx = (us) => Math.log10(Math.max(us, 0.5));
+  const xmin = lx(0.5), xmax = Math.max(lx(10000), lx(data[data.length - 1][0]));
+  const X = (us) => pad.l + ((lx(us) - xmin) / (xmax - xmin)) * (w - pad.l - pad.r);
+  const total = data.reduce((a, b) => a + b[1], 0);
+  const Y = (n) => h - pad.b - (Math.log10(1 + n) / Math.log10(1 + total)) * (h - pad.t - pad.b);
+  g.strokeStyle = '#1d2a36'; g.fillStyle = '#8296a8'; g.font = '11px system-ui';
+  [1, 10, 100, 1000, 10000].forEach((us) => { g.beginPath(); g.moveTo(X(us), pad.t); g.lineTo(X(us), h - pad.b); g.stroke(); g.fillText(us >= 1000 ? us / 1000 + ' ms' : us + ' µs', X(us) - 12, h - 8); });
+  let prev = 0.5;
+  data.forEach(([up, n]) => {
+    g.fillStyle = up > 50 ? '#ff5c5c' : '#33d17a';
+    g.fillRect(X(prev), Y(n), Math.max(2, X(up) - X(prev) - 1), h - pad.b - Y(n));
+    prev = up;
+  });
+  g.strokeStyle = '#ff5c5c'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(50), pad.t); g.lineTo(X(50), h - pad.b); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#ff5c5c'; g.fillText('50 µs', X(50) + 4, pad.t + 10);
+  g.fillStyle = '#8296a8'; g.fillText('ticks (log)', 2, pad.t + 10);
+}
+
+const es = new EventSource('/events');
+es.onmessage = (e) => { try { render(JSON.parse(e.data)); } catch {} };
+window.addEventListener('resize', () => last && render(last));
+</script>
+</body>
+</html>
