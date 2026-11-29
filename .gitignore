@@ -6,3 +6,9 @@ host/.venv
 test_core
 build/
 target/
+video/raw*
+video/panels
+video/*.aiff
+video/*.wav
+video/*.mp4
+video/seg*

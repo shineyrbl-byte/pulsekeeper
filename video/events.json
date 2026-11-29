@@ -1,0 +1,18 @@
+[
+ "325.459sCHAOS: same runaway process under SCHED_SPORADIC 2ms/10ms",
+ "323.443sstats reset",
+ "315.687ssensor_back (state RUNNING)",
+ "315.665ssensor_lost (state HOLD)",
+ "306.415sCHAOS: runaway process at prio 70 (SCHED_FIFO)",
+ "304.884sstats reset",
+ "298.871sstart 5.00 mL/h",
+ "298.049sSIM: line unblocked",
+ "298.023socclusion cleared by operator",
+ "292.711sOCCLUSION detected by model (p=0.999, 45.9 mmHg)",
+ "225.780sSIM: line blocked",
+ "218.784ssensor_restart #1 (spawned in 3.62 ms)",
+ "218.772ssensord killed by signal 9 (+0)",
+ "218.751sCHAOS: kill -9 sensord",
+ "204.685sstart 5.00 mL/h",
+ "202.285sstats reset"
+]

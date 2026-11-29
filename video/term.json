@@ -1,0 +1,18 @@
+[
+ [
+  "uname -a",
+  "QNX pulsekeeper 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64"
+ ],
+ [
+  "pidin -F \"%a %b %N %p %J\" | grep -E \"pumpd|sensord|pkguard|telemetryd\"",
+  " 1548310   1 pumpd               60f RECEIVE       \n 1548310   2 pumpd               10f RECEIVE       \n 1564695   1 pkguard             10r REPLY         \n 1568793   1 telemetryd          10r SIGWAITINFO   \n 1581080   1 sensord             50f RECEIVE"
+ ],
+ [
+  "ls -l /dev/pump /dev/name/local/",
+  "\ncrw-rw-rw-  1 root root 0,   1 2026-11-29 06:07 /dev/pump\n\n/dev/name/local:\ntotal 0\nnrw-rw-rw-  1 root root 0 2026-11-29 06:10 pulsekeeper"
+ ],
+ [
+  "echo \"start 5\" > /dev/pump; sleep 2; cat /dev/pump",
+  "{\"uptime_ms\":183296,\"state\":\"RUNNING\",\"rate_ml_h\":5.000,\"effective_ml_h\":5.000,\"delivered_ml\":0.0029,\"steps\":4716,\"pressure_mmHg\":18.6,\"occlusion_prob\":0.0001,\"holds\":6,\"occlusions\":0,\"sensor_restarts\":0,\"sensor_msgs\":18145,\"ticks\":132688,\"overruns\":4255,\"jitter_us\":{\"p50\":524.29,\"p99\":3145.73,\"p999\":7340.03,\"max\":95411.69},\"exe"
+ ]
+]
