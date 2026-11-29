@@ -10,7 +10,9 @@
 
 > Category: **Robotics & Medical** · QNX Global Hackathon 2026 · Simulation only. This is not a medical device.
 
-**▶️ Demo video (2:23): https://youtu.be/QIpSZ84Xz1k**
+> ✅ **Submitted to the QNX Global Hackathon 2026** (Robotics & Medical) on 29 Nov 2026. Reviewers: the [Where QNX is used](#where-qnx-is-used-for-reviewers) table maps each QNX 8.0 feature to files and functions; [Build and run](#build-and-run) gives QNX SDP 8.0, qcc 12.2.0 and the QEMU target. Measured results are in [`docs/`](docs).
+
+**▶️ Demo video (2:23): https://youtu.be/QIpSZ84Xz1k**. Chapters: 0:12 QNX terminal · 0:33 live dashboard · 0:44 kill -9 driver · 1:00 occlusion · 1:17 SCHED_FIFO runaway · 1:35 SCHED_SPORADIC · 1:48 results
 
 ![Pulsekeeper](docs/gallery/1-cover.png)
 
@@ -178,6 +180,12 @@ target/qsh, target/qcp   ssh/scp helpers for the QEMU target
 - **Simulation:** the pressure sensor and motor are simulated in software (`core/plant.c`). On hardware, `sensord` becomes an ADC/I²C driver and the motor step output becomes a GPIO. Nothing else changes.
 - **Training data:** the detector is trained and evaluated on the simulated line model, not on clinical data.
 - **Timing:** absolute timing figures come from an emulated target (see above).
+
+## AI tools used
+
+- **Claude Code (Anthropic)** was the coding assistant during development (code, QNX docs research, debugging qcc builds, running experiments). The design decisions, review and testing are mine.
+- **The on-device occlusion detector** is my own logistic model, trained with NumPy (`tools/train.py`) on data from the same C code that runs on QNX (`tools/gen_data.c`). No cloud AI is used at runtime.
+- The demo video's voiceover is synthesized with macOS text-to-speech.
 
 ## Built with
 

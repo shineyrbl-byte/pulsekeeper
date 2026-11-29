@@ -1,5 +1,7 @@
 # Devpost submission: QNX Global Hackathon 2026
 
+> ✅ Submitted 29 Nov 2026 · Robotics & Medical · solo entry · results pending.
+
 **Project name:** Pulsekeeper
 
 **Tagline:** A safety-critical infusion pump controller for QNX 8.0: kill its driver, starve its CPU, block its line, and it keeps the patient safe.
