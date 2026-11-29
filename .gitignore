@@ -4,3 +4,4 @@ build/
 __pycache__/
 host/.venv
 test_core
+build/

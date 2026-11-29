@@ -34,7 +34,7 @@ static void to_pump(const char *line) {
     close(fd);
 }
 
-static void spawn(char *const argv[]) {
+static void run_cmd(char *const argv[]) {
     pid_t pid;
     if (posix_spawnp(&pid, argv[0], NULL, NULL, argv, environ) != 0) fprintf(stderr, "telemetryd: cannot run %s\n", argv[0]);
 }
@@ -43,15 +43,15 @@ static void handle(char *line) {
     if (!strncmp(line, "chaos kill-sensor", 17)) {
         char *a[] = {"slay", "-f", "-s", "KILL", "sensord", NULL};
         to_pump("note CHAOS: kill -9 sensord");
-        spawn(a);
+        run_cmd(a);
     } else if (!strncmp(line, "chaos hog-fifo", 14)) {
         char *a[] = {"hog", "fifo", "70", "10", NULL};
         to_pump("note CHAOS: runaway process at prio 70 (SCHED_FIFO)");
-        spawn(a);
+        run_cmd(a);
     } else if (!strncmp(line, "chaos hog-sporadic", 18)) {
         char *a[] = {"hog", "sporadic", "70", "2", "10", "10", NULL};
         to_pump("note CHAOS: same runaway process under SCHED_SPORADIC 2ms/10ms");
-        spawn(a);
+        run_cmd(a);
     } else if (line[0]) {
         to_pump(line);
     }

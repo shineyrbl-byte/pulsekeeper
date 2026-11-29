@@ -34,6 +34,7 @@
 
 #include <sys/dispatch.h>
 #include <sys/iofunc.h>
+#include <sys/mman.h>
 #include <sys/neutrino.h>
 #include <sys/procmgr.h>
 #include <sys/syspage.h>
@@ -267,7 +268,8 @@ static int status_json(char *buf, size_t n) {
     return len;
 }
 
-static int io_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb) {
+static int io_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *vocb) {
+    iofunc_ocb_t *ocb = (iofunc_ocb_t *)vocb; /* RESMGR_OCB_T defaults to void */
     int status = iofunc_read_verify(ctp, msg, ocb, NULL);
     if (status != EOK) return status;
     if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
@@ -282,7 +284,8 @@ static int io_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb) {
     return _RESMGR_NPARTS(1);
 }
 
-static int io_write(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *ocb) {
+static int io_write(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *vocb) {
+    iofunc_ocb_t *ocb = (iofunc_ocb_t *)vocb;
     int status = iofunc_write_verify(ctp, msg, ocb, NULL);
     if (status != EOK) return status;
     if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
@@ -292,7 +295,8 @@ static int io_write(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *ocb) {
     for (size_t i = 0; i < n; i++) if (cmd[i] == '\n' || cmd[i] == '\r') cmd[i] = 0;
     pthread_mutex_lock(&S.lock);
     if (S.cmd_head - S.cmd_tail < 8) {
-        strncpy(S.cmd[S.cmd_head % 8], cmd, 63);
+        memcpy(S.cmd[S.cmd_head % 8], cmd, sizeof S.cmd[0]); /* cmd is zero-filled and NUL-terminated */
+        S.cmd[S.cmd_head % 8][sizeof S.cmd[0] - 1] = 0;
         S.cmd_head++;
         status = EOK;
     } else status = EAGAIN;
