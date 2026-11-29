@@ -118,6 +118,11 @@ static void apply_command(const char *c, uint64_t t) { /* t = this tick's timest
     } else if (!strncmp(c, "sim clear", 9)) {
         S.sim_occlude = 0;
         logf_locked("SIM: line unblocked");
+    } else if (!strncmp(c, "stats reset", 11)) {
+        /* start a fresh measurement window (used by tools/experiment.py) */
+        pk_hist_init(&S.jitter, 50000); pk_hist_init(&S.exec, 1000000); pk_hist_init(&S.detector, 1000000);
+        S.overruns = 0;
+        logf_locked("stats reset");
     } else if (!strncmp(c, "note ", 5)) {
         if (strstr(c, "sensor_restart")) S.sensor_restarts++;
         logf_locked("%s", c + 5);

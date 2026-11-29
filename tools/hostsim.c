@@ -74,6 +74,7 @@ static void apply(const char *c) {
     } else if (!strncmp(c, "clear", 5)) { if (pk_clear_occlusion(&pump, t)) { pk_occ_reset(&occ); logf_locked("occlusion cleared by operator"); } }
     else if (!strncmp(c, "sim occlude", 11)) { sim_occlude = 1; logf_locked("SIM: line blocked"); }
     else if (!strncmp(c, "sim clear", 9)) { sim_occlude = 0; logf_locked("SIM: line unblocked"); }
+    else if (!strncmp(c, "stats reset", 11)) { pk_hist_init(&jitter, 50000); pk_hist_init(&exec_h, 1000000); pk_hist_init(&detector, 1000000); overruns = 0; logf_locked("stats reset"); }
     else if (!strncmp(c, "chaos kill-sensor", 17)) { sensor_dead_until_ms = (int)uptime_ms + 300; logf_locked("CHAOS: kill -9 sensord (simulated)"); }
     else if (!strncmp(c, "chaos hog", 9)) logf_locked("the runaway-process demo needs QNX (SCHED_SPORADIC)");
     else logf_locked("unknown command: %.40s", c);

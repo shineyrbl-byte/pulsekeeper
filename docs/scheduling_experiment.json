@@ -1,0 +1,51 @@
+{
+ "platform": "QNX 8.0",
+ "window_s": 10,
+ "rate_ml_h": 5,
+ "results": [
+  {
+   "phase": "baseline",
+   "seconds": 13.86,
+   "ticks_per_s_incl_backlog": 738.1,
+   "missed_ticks": 254,
+   "worst_tick_gap_ms": 6.74,
+   "jitter_p99_us": 1835.01,
+   "sensor_msgs_per_s": 100.1,
+   "safe_holds": 0,
+   "states_seen": [
+    "IDLE",
+    "RUNNING"
+   ],
+   "delivered_ml": 0.0185
+  },
+  {
+   "phase": "runaway SCHED_FIFO prio 70 (all CPUs)",
+   "seconds": 12.3,
+   "ticks_per_s_incl_backlog": 781.5,
+   "missed_ticks": 32,
+   "worst_tick_gap_ms": 9283.5,
+   "jitter_p99_us": 1048.58,
+   "sensor_msgs_per_s": 100.0,
+   "safe_holds": 1,
+   "states_seen": [
+    "HOLD",
+    "RUNNING"
+   ],
+   "delivered_ml": 0.0042
+  },
+  {
+   "phase": "same runaway under SCHED_SPORADIC 2ms/10ms",
+   "seconds": 13.28,
+   "ticks_per_s_incl_backlog": 775.7,
+   "missed_ticks": 928,
+   "worst_tick_gap_ms": 8.03,
+   "jitter_p99_us": 3145.73,
+   "sensor_msgs_per_s": 100.0,
+   "safe_holds": 0,
+   "states_seen": [
+    "RUNNING"
+   ],
+   "delivered_ml": 0.0185
+  }
+ ]
+}

@@ -20,7 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-ALLOWED = ("start ", "stop", "bolus ", "clear", "sim occlude", "sim clear", "chaos kill-sensor", "chaos hog-fifo", "chaos hog-sporadic")
+ALLOWED = ("stats reset", "start ", "stop", "bolus ", "clear", "sim occlude", "sim clear", "chaos kill-sensor", "chaos hog-fifo", "chaos hog-sporadic")
 
 
 class Link:
