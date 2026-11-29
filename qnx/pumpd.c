@@ -240,13 +240,21 @@ static int status_json(char *buf, size_t n) {
         "\"steps\":%" PRIu64 ",\"pressure_mmHg\":%.1f,\"occlusion_prob\":%.4f,\"holds\":%u,\"occlusions\":%u,"
         "\"sensor_restarts\":%u,\"sensor_msgs\":%" PRIu64 ",\"ticks\":%" PRIu64 ",\"overruns\":%" PRIu64 ","
         "\"jitter_us\":{\"p50\":%.2f,\"p99\":%.2f,\"p999\":%.2f,\"max\":%.2f},"
-        "\"exec_us\":{\"p99\":%.2f,\"max\":%.2f},\"detector_us\":{\"p99\":%.2f,\"max\":%.2f},\"sim_occlude\":%d,\"log\":[",
+        "\"exec_us\":{\"p99\":%.2f,\"max\":%.2f},\"detector_us\":{\"p99\":%.2f,\"max\":%.2f},\"sim_occlude\":%d,\"platform\":\"QNX 8.0\",\"jitter_hist\":[",
         S.uptime_ms, pk_state_name(S.state), S.rate_ul_h / 1000.0, S.effective_ul_h / 1000.0, S.delivered_nl / 1e6,
         S.steps, S.pressure_x10 / 10.0, S.occl_prob, S.holds, S.occlusions, S.sensor_restarts, S.sensor_msgs, S.ticks, S.overruns,
         pk_hist_percentile(&S.jitter, 50) / 1000.0, pk_hist_percentile(&S.jitter, 99) / 1000.0,
         pk_hist_percentile(&S.jitter, 99.9) / 1000.0, S.jitter.max_ns / 1000.0,
         pk_hist_percentile(&S.exec, 99) / 1000.0, S.exec.max_ns / 1000.0,
         pk_hist_percentile(&S.detector, 99) / 1000.0, S.detector.max_ns / 1000.0, S.sim_occlude);
+    /* non-empty jitter buckets as [upper_bound_us, count] */
+    int firstb = 1;
+    for (unsigned b = 0; b < PK_HIST_BUCKETS && len < (int)n - 400; b++) {
+        if (!S.jitter.bucket[b]) continue;
+        len += snprintf(buf + len, n - len, "%s[%.2f,%" PRIu64 "]", firstb ? "" : ",", pk_bucket_upper(b) / 1000.0, S.jitter.bucket[b]);
+        firstb = 0;
+    }
+    len += snprintf(buf + len, n - len, "],\"log\":[");
     unsigned first = S.log_head > NEVENTS ? S.log_head - NEVENTS : 0;
     for (unsigned i = first; i < S.log_head && len < (int)n - 160; i++) {
         pk_logline *l = &S.log[i % NEVENTS];
@@ -263,7 +271,7 @@ static int io_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb) {
     int status = iofunc_read_verify(ctp, msg, ocb, NULL);
     if (status != EOK) return status;
     if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
-    static char buf[4096];
+    static char buf[8192];
     int len = status_json(buf, sizeof buf);
     off_t off = ocb->offset;
     if (off >= len) { _IO_SET_READ_NBYTES(ctp, 0); return _RESMGR_NPARTS(0); }
