@@ -1,0 +1,6 @@
+build/
+*.o
+.DS_Store
+__pycache__/
+host/.venv
+test_core
